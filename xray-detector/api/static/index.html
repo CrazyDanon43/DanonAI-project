@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Детектор запрещённых предметов</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1c1e21;--muted:#6b7280;--border:#c9cfd8;--accent:#2563eb;--bad:#dc2626;--good:#16a34a}
+@media (prefers-color-scheme: dark){:root{--bg:#14161a;--card:#1d2026;--text:#e8eaed;--muted:#9aa3af;--border:#3a414c;--accent:#60a5fa;--bad:#f87171;--good:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+#drop{background:var(--card);border:2px dashed var(--border);border-radius:14px;padding:36px 16px;text-align:center;cursor:pointer;transition:border-color .15s}
+#drop.over,#drop:hover{border-color:var(--accent)}
+#drop b{color:var(--accent)}
+#input{display:none}
+.row{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:.9rem}
+.row input{flex:1;max-width:260px}
+#status{margin:16px 0 12px;padding:12px 16px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-weight:600;display:none}
+#status.bad{color:var(--bad);border-color:var(--bad)}
+#status.good{color:var(--good);border-color:var(--good)}
+#wrap{display:none;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:8px}
+canvas{display:block;max-width:100%;height:auto;border-radius:8px;margin:0 auto}
+ul{list-style:none;padding:0;margin:12px 0 0;color:var(--muted);font-size:.95rem}
+li b{color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Поиск запрещённых предметов на рентген-снимке</h1>
+  <p class="sub">Загрузи снимок багажа: найденные предметы будут обведены.</p>
+
+  <div id="drop"><b>Выбери файл</b> или перетащи снимок сюда</div>
+  <input id="input" type="file" accept="image/*">
+
+  <div class="row">
+    <label for="conf">Порог уверенности:</label>
+    <input id="conf" type="range" min="0.05" max="0.90" step="0.05" value="0.25">
+    <span id="confVal">25%</span>
+  </div>
+
+  <div id="status"></div>
+  <div id="wrap"><canvas id="canvas"></canvas></div>
+  <ul id="list"></ul>
+</main>
+
+<script>
+const drop = document.getElementById("drop"), input = document.getElementById("input");
+const conf = document.getElementById("conf"), confVal = document.getElementById("confVal");
+const statusEl = document.getElementById("status"), wrap = document.getElementById("wrap");
+const canvas = document.getElementById("canvas"), list = document.getElementById("list");
+let currentFile = null, currentImg = null, currentUrl = null, timer = null;
+
+function setStatus(text, cls) {
+  statusEl.textContent = text;
+  statusEl.className = cls || "";
+  statusEl.style.display = text ? "block" : "none";
+}
+
+function loadFile(file) {
+  if (!file || !file.type.startsWith("image/")) { setStatus("Нужен файл-изображение", "bad"); return; }
+  currentFile = file;
+  if (currentUrl) URL.revokeObjectURL(currentUrl);
+  currentUrl = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    currentImg = img;
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    wrap.style.display = "block";
+    list.innerHTML = "";
+    analyze();
+  };
+  img.onerror = () => setStatus("Не удалось открыть изображение", "bad");
+  img.src = currentUrl;
+}
+
+async function analyze() {
+  if (!currentFile) return;
+  setStatus("Анализирую…", "");
+  const fd = new FormData();
+  fd.append("file", currentFile);
+  try {
+    const r = await fetch("/predict?conf=" + conf.value, { method: "POST", body: fd });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e.detail || ("Ошибка сервера: " + r.status));
+    }
+    render(await r.json());
+  } catch (e) {
+    setStatus(e.message, "bad");
+  }
+}
+
+function render(data) {
+  const img = currentImg, ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
+  list.innerHTML = "";
+
+  if (!data.detections.length) {
+    setStatus("Ничего не обнаружено", "good");
+    return;
+  }
+  const lw = Math.max(2, Math.round(img.naturalWidth / 250));
+  const fs = Math.max(12, Math.round(img.naturalWidth / 45));
+  ctx.lineWidth = lw;
+  ctx.font = "bold " + fs + "px sans-serif";
+  ctx.textBaseline = "top";
+
+  for (const d of data.detections) {
+    const [x1, y1, x2, y2] = d.bbox;
+    const label = d.class + " " + Math.round(d.confidence * 100) + "%";
+    ctx.strokeStyle = "#ff1f1f";
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const tw = ctx.measureText(label).width + 8, th = fs + 6;
+    const ty = y1 - th >= 0 ? y1 - th : y1;
+    ctx.fillStyle = "#ff1f1f";
+    ctx.fillRect(x1, ty, tw, th);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(label, x1 + 4, ty + 3);
+
+    const li = document.createElement("li");
+    const b = document.createElement("b");
+    b.textContent = d.class;
+    li.appendChild(b);
+    li.appendChild(document.createTextNode(" — " + Math.round(d.confidence * 100) + "%"));
+    list.appendChild(li);
+  }
+  setStatus("Обнаружено опасных предметов: " + data.detections.length, "bad");
+}
+
+drop.addEventListener("click", () => input.click());
+input.addEventListener("change", () => loadFile(input.files[0]));
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
+conf.addEventListener("input", () => {
+  confVal.textContent = Math.round(conf.value * 100) + "%";
+  clearTimeout(timer);
+  timer = setTimeout(analyze, 300);
+});
+</script>
+</body>
+</html>

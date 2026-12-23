@@ -1,0 +1,8 @@
+# Обучение, оценка, экспорт (нативно на маке / Kaggle / Linux-GPU)
+ultralytics>=8.3.0
+onnx>=1.16
+onnxruntime>=1.18
+pyyaml
+pillow
+opencv-python
+numpy

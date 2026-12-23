@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ДанонАИ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#1b2521" />
+  <link rel="stylesheet" href="/styles.css?v=72" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">ДанонАИ</div>
+
+      <nav class="modes" aria-label="Режимы">
+        <button type="button" class="mode" data-mode="chat">Чат</button>
+        <button type="button" class="mode" data-mode="avatar">Аватар</button>
+        <button type="button" class="mode" data-mode="photo">Фото</button>
+        <button type="button" class="mode" data-mode="cinema">Кино</button>
+        <button type="button" class="mode" data-mode="knitu">КНИТУ</button>
+        <button type="button" class="mode" data-mode="xray">Курсовая</button>
+      </nav>
+
+      <div class="chats">
+        <div class="chats-head">
+          <span>Чаты</span>
+          <button type="button" id="new-chat">+ Новый чат</button>
+        </div>
+        <nav id="history" class="history" aria-label="Чаты"></nav>
+      </div>
+
+      <div class="sidebar-foot">
+        <button type="button" id="settings-open" aria-label="Настройки">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l1.7-1.3-1.7-3-2 .8a8 8 0 0 0-2.6-1.5L14.5 3h-5l-.3 2.5A8 8 0 0 0 6.6 7l-2-.8-1.7 3 1.7 1.3a7.8 7.8 0 0 0 0 3L2.9 14.8l1.7 3 2-.8a8 8 0 0 0 2.6 1.5l.3 2.5h5l.3-2.5a8 8 0 0 0 2.6-1.5l2 .8 1.7-3-1.7-1.3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Настройки</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="chat-shell">
+      <section class="chat-main" id="chat-main">
+        <div id="messages" class="messages"></div>
+        <form id="composer" class="composer">
+          <div id="pending" class="pending" hidden></div>
+          <div class="bar">
+            <label class="icon" id="attach-label" aria-label="Прикрепить">
+              <input id="file" type="file" hidden />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5v9a4.5 4.5 0 1 1-9 0v-8a3 3 0 0 1 6 0v8a1.5 1.5 0 0 1-3 0V7.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </label>
+            <input id="text" autocomplete="off" placeholder="Напиши вопрос" aria-label="Сообщение" />
+            <button type="button" class="icon" id="mic" aria-label="Голос"></button>
+            <button type="submit" class="send" aria-label="Отправить">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="avatar-panel" id="avatar-panel" hidden>
+        <video id="avatar-video" poster="/avatar.jpg" autoplay muted loop playsinline></video>
+      </aside>
+
+      <section id="xray-view" class="xray-view" hidden>
+        <div class="xray-page">
+          <header class="xray-head">
+            <h1>Курсовая</h1>
+            <p>Детектор запрещённых предметов в багаже</p>
+            <span class="xray-meta">YOLO11n ONNX, OPIXray, 5 классов</span>
+          </header>
+
+          <label class="xray-drop" id="xray-drop" tabindex="0" role="button" aria-label="Загрузить рентген-снимок">
+            <input id="xray-file" type="file" accept="image/*" hidden />
+            <span class="xray-drop-title">Рентген-снимок</span>
+            <span class="xray-drop-hint">Перетащи файл или нажми</span>
+          </label>
+
+          <div class="xray-controls">
+            <label for="xray-conf">Порог</label>
+            <input id="xray-conf" type="range" min="0.05" max="0.90" step="0.05" value="0.25" />
+            <span id="xray-conf-val">25%</span>
+          </div>
+
+          <div class="xray-samples" aria-label="Примеры снимков">
+            <button type="button" class="xray-sample" data-sample="/xray_samples/010466.jpg">
+              <img src="/xray_samples/010466.jpg" alt="Пример: рентген с ножом" loading="lazy" />
+              <span>Нож</span>
+            </button>
+            <button type="button" class="xray-sample" data-sample="/xray_samples/010468.jpg">
+              <img src="/xray_samples/010468.jpg" alt="Пример: рентген с ножом" loading="lazy" />
+              <span>Нож</span>
+            </button>
+            <button type="button" class="xray-sample" data-sample="/xray_samples/010473.jpg">
+              <img src="/xray_samples/010473.jpg" alt="Пример: чистый рентген" loading="lazy" />
+              <span>Чисто</span>
+            </button>
+          </div>
+
+          <div id="xray-summary" class="xray-summary" hidden aria-live="polite">
+            <div class="xray-verdict">
+              <span id="xray-verdict-dot" class="xray-dot"></span>
+              <div>
+                <b id="xray-verdict">—</b>
+                <span id="xray-detail"></span>
+              </div>
+            </div>
+            <div class="xray-metrics">
+              <div><b id="xray-count">0</b><span>объектов</span></div>
+              <div><b id="xray-ms">—</b><span>мс</span></div>
+              <div><b id="xray-size">—</b><span>пикс.</span></div>
+            </div>
+          </div>
+
+          <div id="xray-status" class="xray-status" hidden aria-live="polite"></div>
+          <div id="xray-wrap" class="xray-wrap" hidden><canvas id="xray-canvas" aria-label="Результат детекции"></canvas></div>
+          <ul id="xray-list" class="xray-list"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <canvas id="snow" class="snow" hidden aria-hidden="true"></canvas>
+
+  <canvas id="garland" class="garland" hidden aria-hidden="true"></canvas>
+  <div id="garland-ui" class="garland-ui" hidden>
+    <button type="button" id="garland-mode-btn" class="garland-mode-btn" aria-haspopup="menu" aria-expanded="false">
+      <span class="garland-bulb-icon" aria-hidden="true"></span>
+      <span id="garland-mode-label">Волна</span>
+    </button>
+    <div id="garland-menu" class="garland-menu" role="menu" hidden>
+      <button type="button" role="menuitemradio" data-garland-mode="smooth">Плавно</button>
+      <button type="button" role="menuitemradio" data-garland-mode="wave">Волна</button>
+      <button type="button" role="menuitemradio" data-garland-mode="twinkle">Мигание</button>
+      <button type="button" role="menuitemradio" data-garland-mode="chase">Бег</button>
+    </div>
+  </div>
+
+  <div id="settings" class="settings-overlay" hidden>
+    <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <header class="settings-head">
+        <h2 id="settings-title">Настройки</h2>
+        <button type="button" id="settings-close" aria-label="Закрыть настройки">×</button>
+      </header>
+
+      <div class="settings-body">
+        <section class="settings-section">
+          <h3>Цвет</h3>
+          <div class="accent-grid" role="group" aria-label="Цвет акцента">
+            <button type="button" class="accent-swatch" data-accent="violet"><span class="accent-dot"></span>Фиолетовый</button>
+            <button type="button" class="accent-swatch" data-accent="blue"><span class="accent-dot"></span>Синий</button>
+            <button type="button" class="accent-swatch" data-accent="amber"><span class="accent-dot"></span>Янтарный</button>
+            <button type="button" class="accent-swatch" data-accent="rose"><span class="accent-dot"></span>Розовый</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>Эффекты</h3>
+          <label class="switch-row">
+            <span>Новогодний режим</span>
+            <span class="switch">
+              <input id="newyear-toggle" type="checkbox" aria-label="Включить новогодний режим" />
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="switch-row">
+            <span>Снег</span>
+            <span class="switch">
+              <input id="snow-toggle" type="checkbox" aria-label="Включить снег" />
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+        </section>
+
+        <section class="settings-section">
+          <h3>Голос</h3>
+          <div id="voice-list" class="voice-list" role="radiogroup" aria-label="Голоса"></div>
+
+          <div class="voice-upload-row">
+            <input id="voice-name" type="text" maxlength="40" placeholder="Название голоса" aria-label="Название голоса" />
+            <label class="voice-upload">
+              <input id="voice-file" type="file" accept="audio/*,video/*" hidden />
+              Загрузить образец
+            </label>
+          </div>
+          <p class="settings-hint">Аудио или видео, 3–30 секунд чистой речи. Голос подстроится под высоту тона и подберёт близкий базовый голос.</p>
+          <div id="voice-status" class="voice-status" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+  <script src="/app.js?v=72"></script>
+</body>
+</html>

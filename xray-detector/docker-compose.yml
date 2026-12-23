@@ -1,0 +1,29 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    ports: ["8000:8000"]
+    environment:
+      MODEL_PATH: /models/best.onnx
+      CONF_THRESHOLD: "0.25"
+    volumes: ["./models:/models:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # Только для Linux + NVIDIA GPU:  docker compose --profile train up train
+  train:
+    profiles: ["train"]
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.train
+    shm_size: 8gb
+    volumes: ["./data:/app/data", "./runs:/app/runs", "./models:/app/models"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]

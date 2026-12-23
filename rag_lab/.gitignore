@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+data/index/
+data/media/
+data/voice/
+legacy/
+*.log
+data/avatar/
